@@ -207,6 +207,21 @@ export default function AdminActivityForm({ activity, onBack }: AdminActivityFor
     } catch (err) {
       console.error('Save failed', err);
       setIsSaving(false);
+      
+      const errMsgStr = err instanceof Error ? err.message : String(err);
+      let errorMsg = 'ไม่สามารถบันทึกข้อมูลกิจกรรมได้ กรุณาลองใหม่อีกครั้ง';
+      
+      if (
+        errMsgStr.includes('exceeds maximum allowed size') || 
+        errMsgStr.includes('too large') || 
+        errMsgStr.includes('1,048,576 bytes') ||
+        errMsgStr.includes('limit')
+      ) {
+        errorMsg = 'ขนาดของข้อมูลกิจกรรมทั้งหมดรวมกันใหญ่เกินไป (เกินลิมิต 1MB ของ Firestore) เนื่องจากรูปภาพ/ไฟล์แนบถูกเก็บเป็นข้อความแบบสำรอง (Base64) บนฐานข้อมูลโดยตรงเนื่องจากบริการอัปโหลดคลาวด์ยังไม่ได้เปิดใช้งาน กรุณาใช้รูปภาพขนาดเล็กกว่านี้ หรือลดจำนวนไฟล์แนบลง';
+      } else {
+        errorMsg = `เกิดข้อผิดพลาดในการบันทึก: ${errMsgStr.substring(0, 150)}`;
+      }
+      setUploadError(errorMsg);
     }
   };
 

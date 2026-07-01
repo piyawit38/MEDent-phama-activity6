@@ -343,7 +343,66 @@ export class DBService {
     });
   }
 
-  // Upload file to Firebase Storage and return download URL
+  // Helper to convert/compress file to Base64 to fit within Firestore 1MB limits
+  private static async fileToBase64OrCompressed(file: File): Promise<string> {
+    const isImage = file.type.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name);
+    if (isImage) {
+      try {
+        return await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target?.result as string;
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              let width = img.width;
+              let height = img.height;
+              const maxW = 1200;
+              const maxH = 1200;
+
+              if (width > maxW) {
+                height = Math.round((height * maxW) / width);
+                width = maxW;
+              }
+              if (height > maxH) {
+                width = Math.round((width * maxH) / height);
+                height = maxH;
+              }
+
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve(event.target?.result as string);
+                return;
+              }
+              ctx.drawImage(img, 0, 0, width, height);
+              // Compress as JPEG to keep size small
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+              resolve(dataUrl);
+            };
+            img.onerror = () => {
+              resolve(event.target?.result as string); // fallback to raw base64
+            };
+          };
+          reader.onerror = (err) => reject(err);
+          reader.readAsDataURL(file);
+        });
+      } catch (err) {
+        console.warn('Image compression failed, returning raw base64:', err);
+      }
+    }
+
+    // Default raw base64 for non-images or if compression fails
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (err) => reject(err);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Upload file to Firebase Storage and return download URL, or fallback to Base64 if storage fails
   static async uploadFile(file: File, path: string): Promise<string> {
     try {
       const storageRef = ref(storage, path);
@@ -351,10 +410,18 @@ export class DBService {
       const downloadUrl = await getDownloadURL(snapshot.ref);
       return downloadUrl;
     } catch (e) {
-      console.error('Error uploading file to Firebase Storage:', e);
-      throw e;
+      console.warn('Firebase Storage upload failed, falling back to optimized Base64:', e);
+      // Fallback to compressed/raw base64
+      try {
+        const base64 = await this.fileToBase64OrCompressed(file);
+        return base64;
+      } catch (err) {
+        console.error('Base64 fallback failed:', err);
+        throw e; // throw the original Firebase Storage error
+      }
     }
   }
+
 
   // Get all activities sorted chronologically by date
   static getActivities(): Activity[] {

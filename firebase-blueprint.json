@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Activity": {
+      "title": "Activity",
+      "description": "Information about a health/pharmacy/dental expo event or activity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "endDate": { "type": "string" },
+        "time": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "coverImage": { "type": "string" },
+        "gallery": { "type": "array" },
+        "description": { "type": "string" },
+        "googleMaps": { "type": "string" },
+        "thingsToPrepare": { "type": "string" },
+        "coordinator": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "attachments": { "type": "array" }
+      },
+      "required": ["id", "title", "date", "time", "location", "status", "coverImage", "description", "createdAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Registration entry of a student/parent for an activity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "activityId": { "type": "string" },
+        "activityTitle": { "type": "string" },
+        "studentName": { "type": "string" },
+        "parentName": { "type": "string" },
+        "phone": { "type": "string" },
+        "school": { "type": "string" },
+        "grade": { "type": "string" },
+        "intent": { "type": "string", "enum": ["join", "cannot_join"] },
+        "remarks": { "type": "string" },
+        "registeredAt": { "type": "string" }
+      },
+      "required": ["id", "activityId", "activityTitle", "studentName", "parentName", "phone", "intent", "registeredAt"]
+    },
+    "ActivityQA": {
+      "title": "ActivityQA",
+      "description": "Question and answer entry for an activity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "activityId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string", "enum": ["parent", "admin"] },
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "answeredAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "activityId", "authorName", "authorRole", "question", "createdAt"]
+    }
+  },
+  "firestore": {
+    "activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Collection of activities"
+    },
+    "registrations/{registrationId}": {
+      "schema": "Registration",
+      "description": "Collection of registrations"
+    },
+    "qas/{qaId}": {
+      "schema": "ActivityQA",
+      "description": "Collection of Q&As"
+    }
+  }
+}
